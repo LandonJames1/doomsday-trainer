@@ -17,7 +17,7 @@ It works offline and can be installed to your phone's home screen.
 
 ## Making changes
 
-The app saves a copy of itself for offline use and refreshes that copy in the background each time it opens. After you push a change, it appears the second time you open the app. If you add or rename files, list them in `FILES` in `sw.js` and bump `CACHE` (for example from `doomsday-v6` to `doomsday-v7`).
+The app saves a copy of itself for offline use and refreshes that copy in the background each time it opens. After you push a change, it appears the second time you open the app. If you add or rename files, list them in `FILES` in `sw.js` and bump `CACHE` (for example from `doomsday-v7` to `doomsday-v8`).
 
 ## Drills
 
@@ -37,7 +37,7 @@ Cards never move on by themselves. Answer, read the result, then press **Next ca
 
 ## Settings
 
-On the Dates tab, tap the sliders icon at the top right. You can turn on cheat sheets (month doomsdays, the 12 times table up to 96, and century anchor days), choose the range of years, and reset your stats.
+On the Dates tab, tap the sliders icon at the top right. You can turn on cheat sheets (month doomsdays, the 12 times table up to 96, and century anchor days), choose the range of years, and reset your stats. Years can be a wide span (1600–2399), one century (the 1900s), one decade from the 1900s to the 2090s (the 1990s), or **Custom…**, where you type any From and To years between 1583 and 9999.
 
 ## Keyboard
 

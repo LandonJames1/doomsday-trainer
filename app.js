@@ -487,12 +487,16 @@ if (typeof module !== 'undefined') {
    ===================================================================== */
 
 if (typeof document !== 'undefined') {
-  const RANGES = {
-    '1600-2399': [1600, 2399],
-    '1800-2199': [1800, 2199],
-    '1900-2099': [1900, 2099],
-    '2000-2099': [2000, 2099],
-  };
+  // Year ranges for the Dates tab: wide spans, single centuries, and decades of the 1900s and 2000s.
+  const RANGE_GROUPS = [
+    ['Wide', [[1600, 2399], [1800, 2199], [1900, 2099]]],
+    ['Centuries', [16, 17, 18, 19, 20, 21, 22, 23].map((c) => [c * 100, c * 100 + 99, `${c * 100}s`])],
+    ['Decades', Array.from({ length: 20 }, (_, i) => 1900 + i * 10).map((y) => [y, y + 9, y % 100 ? `${y}s` : `${y}–${y + 9}`])],
+  ];
+  const RANGES = {};
+  for (const [, list] of RANGE_GROUPS) for (const [a, b] of list) RANGES[`${a}-${b}`] = [a, b];
+  const YEAR_MIN = 1583; // the first full year of the Gregorian calendar
+  const YEAR_MAX = 9999;
 
   const $ = (id) => document.getElementById(id);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -543,6 +547,9 @@ if (typeof document !== 'undefined') {
     steps: $('steps'),
     stats: $('stats'),
     rangeSelect: $('range-select'),
+    rangeCustom: $('range-custom'),
+    rangeFrom: $('range-from'),
+    rangeTo: $('range-to'),
     reset: $('reset'),
     cheats: $('cheats'),
     cheatBlocks: [...document.querySelectorAll('.cheat')],
@@ -561,7 +568,13 @@ if (typeof document !== 'undefined') {
   const freshStats = () => ({ total: 0, correct: 0, streak: 0, bestStreak: 0, best: null, times: [] });
   let stats = store.load('dd-stats', freshStats());
   let rangeKey = store.load('dd-range', '1600-2399');
-  if (!RANGES[rangeKey]) rangeKey = '1600-2399';
+  if (!RANGES[rangeKey] && rangeKey !== 'custom') rangeKey = '1600-2399';
+  let customRange = store.load('dd-range-custom', [1990, 1999]);
+  const currentRange = () => (rangeKey === 'custom' ? customRange : RANGES[rangeKey]);
+
+  els.rangeSelect.innerHTML = RANGE_GROUPS.map(([label, list]) => `<optgroup label="${label}">${
+    list.map(([a, b, name]) => `<option value="${a}-${b}">${name ?? `${a}–${b}`}</option>`).join('')
+  }</optgroup>`).join('') + '<option value="custom">Custom…</option>';
   let cheats = store.load('dd-cheats', {}); // e.g. { doomsdays: true, twelves: false }
 
   let current = null; // the date on screen
@@ -575,9 +588,12 @@ if (typeof document !== 'undefined') {
   }
 
   function renderRange() {
-    const [a, b] = RANGES[rangeKey];
-    els.range.textContent = `${a}–${b}`;
+    const [a, b] = currentRange();
+    els.range.textContent = a === b ? String(a) : `${a}–${b}`;
     els.rangeSelect.value = rangeKey;
+    els.rangeCustom.hidden = rangeKey !== 'custom';
+    els.rangeFrom.value = customRange[0];
+    els.rangeTo.value = customRange[1];
     renderAnchors();
   }
 
@@ -586,7 +602,7 @@ if (typeof document !== 'undefined') {
   }
 
   function newDate() {
-    current = randomDate(...RANGES[rangeKey]);
+    current = randomDate(...currentRange());
     answered = false;
 
     els.sheet.dataset.state = 'asking';
@@ -677,7 +693,7 @@ if (typeof document !== 'undefined') {
 
   // Only the centuries in the chosen year range.
   function renderAnchors() {
-    const [a, b] = RANGES[rangeKey];
+    const [a, b] = currentRange();
     const centuries = [];
     for (let c = Math.floor(a / 100); c <= Math.floor(b / 100); c++) centuries.push(c);
     els.gridAnchors.style.setProperty('--cols', Math.min(centuries.length, 4));
@@ -1208,6 +1224,21 @@ if (typeof document !== 'undefined') {
     store.save('dd-range', rangeKey);
     renderRange();
   });
+
+  // Custom years: any span from 1583 to 9999, in either order.
+  function saveCustomRange() {
+    const clamp = (v, fallback) => {
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) ? Math.min(YEAR_MAX, Math.max(YEAR_MIN, n)) : fallback;
+    };
+    const a = clamp(els.rangeFrom.value, customRange[0]);
+    const b = clamp(els.rangeTo.value, customRange[1]);
+    customRange = [Math.min(a, b), Math.max(a, b)];
+    store.save('dd-range-custom', customRange);
+    renderRange();
+  }
+  els.rangeFrom.addEventListener('change', saveCustomRange);
+  els.rangeTo.addEventListener('change', saveCustomRange);
 
   els.reset.addEventListener('click', () => {
     if (!confirm('Reset your score, streak and times?')) return;

@@ -965,6 +965,23 @@
     }
 
     /* 17px so iOS doesn't zoom in when the picker opens */
+    .settings__row--years { gap: 1rem; }
+    .settings__row--years label { display: flex; align-items: center; gap: .5rem; }
+    .year-input {
+      width: 5.5rem;
+      padding: .3rem .5rem;
+      border: 1px solid #C9CDD8;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 1.0625rem; /* 17px, so iOS doesn't zoom in */
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .year-input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
     .settings select {
       -webkit-appearance: none;
       appearance: none;
@@ -1228,13 +1245,12 @@
       <h3 class="settings__group-title">Practice</h3>
       <div class="settings__group">
         <label class="settings__row">Years
-          <select id="range-select">
-            <option value="1600-2399">1600–2399</option>
-            <option value="1800-2199">1800–2199</option>
-            <option value="1900-2099">1900–2099</option>
-            <option value="2000-2099">2000–2099</option>
-          </select>
+          <select id="range-select"></select>
         </label>
+        <div id="range-custom" class="settings__row settings__row--years" hidden>
+          <label>From <input id="range-from" class="year-input" type="number" inputmode="numeric" min="1583" max="9999" step="1"></label>
+          <label>To <input id="range-to" class="year-input" type="number" inputmode="numeric" min="1583" max="9999" step="1"></label>
+        </div>
         <button id="reset" class="settings__row settings__row--danger" type="button">Reset stats</button>
       </div>
     </div>
