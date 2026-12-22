@@ -17,7 +17,7 @@ It works offline and can be installed to your phone's home screen.
 
 ## Making changes
 
-The app saves a copy of itself for offline use and refreshes that copy in the background each time it opens. After you push a change, it appears the second time you open the app. If you add or rename files, list them in `FILES` in `sw.js` and bump `CACHE` (for example from `doomsday-v5` to `doomsday-v6`).
+The app saves a copy of itself for offline use and refreshes that copy in the background each time it opens. After you push a change, it appears the second time you open the app. If you add or rename files, list them in `FILES` in `sw.js` and bump `CACHE` (for example from `doomsday-v6` to `doomsday-v7`).
 
 ## Drills
 

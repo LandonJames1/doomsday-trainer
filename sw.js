@@ -1,5 +1,5 @@
 // Bump this when you change any file, so installed copies pick up the update.
-const CACHE = 'doomsday-v5';
+const CACHE = 'doomsday-v6';
 
 const FILES = [
   './',
