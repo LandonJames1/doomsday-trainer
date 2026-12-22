@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Doomsday Trainer</title>
+  <meta name="description" content="Practice John Conway's Doomsday rule: name the day of the week for a random date, against the clock.">
+  <meta name="theme-color" content="#26304A">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+
+  <!-- Home Screen app on iPhone: full screen, no Safari bars -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Doomsday">
+
+  <!-- Launch screens, one per iPhone screen size -->
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1320x2868.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1206x2622.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1260x2736.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1290x2796.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1179x2556.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1284x2778.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1170x2532.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1125x2436.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2688.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/828x1792.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
+
+  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face {
+      font-family: 'Archivo';
+      src: url(fonts/archivo-latin.woff2) format('woff2');
+      font-weight: 100 900;
+      font-stretch: 62% 125%;
+      font-display: swap;
+    }
+
+    :root {
+      --desk: #26304A;
+      --desk-line: #48526E;
+      --paper: #FBFBF8;
+      --ink: #1A2036;
+      --ink-soft: #5B6278;
+      --rule: #DCDEE4;
+      --red: #D8343F;
+      --green: #23824A;
+      --fog: #A9B1C7;
+      --tray: #EDEFF3;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    /* ---------- App shell: behaves like a native screen ---------- */
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      background: var(--desk);
+      overflow-x: hidden;
+      overflow-x: clip;
+      overscroll-behavior: none;
+      /* Vertical scrolling only: no sideways panning, no pinch or double-tap zoom. */
+      touch-action: pan-y;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-x: clip;
+      overscroll-behavior: none;
+      background: var(--desk);
+      color: var(--paper);
+      font-family: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 1rem;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      padding:
+        max(1.25rem, env(safe-area-inset-top))
+        max(1rem, env(safe-area-inset-right))
+        calc(56px + env(safe-area-inset-bottom) + 1.75rem)
+        max(1rem, env(safe-area-inset-left));
+    }
+
+    html.is-locked, html.is-locked body { overflow: hidden; }
+
+    .app {
+      max-width: 30rem;
+      margin: 0 auto;
+      padding-top: 4vh;
+    }
+
+    /* Opened from the Home Screen, the status bar area already gives room at the top. */
+    @media (display-mode: standalone) {
+      .app { padding-top: .25rem; }
+    }
+    html.is-standalone .app { padding-top: .25rem; }
+
+    button, select, input { font: inherit; }
+    button { touch-action: manipulation; }
+
+    /* ---------- Install tip (Safari on iPhone only) ---------- */
+
+    .install-tip {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      margin-bottom: 1.25rem;
+      padding: .7rem .75rem .7rem 1rem;
+      border-radius: 6px;
+      background: #34405F;
+      font-size: .9375rem;
+      line-height: 1.4;
+    }
+
+    .install-tip p { flex: 1; margin: 0; }
+    .install-tip svg { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+
+    .install-tip button {
+      flex: none;
+      padding: .5rem .8rem;
+      border: 0;
+      border-radius: 4px;
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    /* ---------- Header ---------- */
+
+    .top { margin-bottom: 1.25rem; }
+
+    .top__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .top h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: .005em;
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin: -10px -10px -10px 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--fog);
+      cursor: pointer;
+    }
+
+    .icon-btn svg { width: 24px; height: 24px; }
+    .icon-btn:active { background: rgba(255, 255, 255, .08); color: var(--paper); }
+    @media (hover: hover) { .icon-btn:hover { color: var(--paper); } }
+
+    /* Stats stay on one line so nothing below them moves as the numbers change. */
+    .stats {
+      display: flex;
+      gap: .9rem;
+      min-height: 1.5em;
+      overflow: hidden;
+      white-space: nowrap;
+      margin: .1rem 0 0;
+      color: var(--fog);
+      font-size: .875rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats b { color: var(--paper); font-weight: 650; }
+
+    @media (max-width: 359px) {
+      .stats { gap: .65rem; font-size: .8125rem; }
+    }
+
+    /* ---------- The calendar sheet ---------- */
+
+    .sheet {
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 6px;
+      overflow: hidden;
+      /* the pad of sheets underneath */
+      box-shadow: 0 4px 0 -1px #E4E6EC, 0 8px 0 -2px #B7BDCC;
+    }
+
+    .band {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .55rem 1rem;
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .band__range {
+      color: var(--fog);
+      font-size: .875rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .band__clock {
+      font-size: 1.5rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .01em;
+    }
+
+    .sheet[data-state="right"] .band__clock { color: #8FE0AE; }
+    .sheet[data-state="wrong"] .band__clock { color: #FF9BA2; }
+
+    .page {
+      padding: 2.25rem 1rem 1.25rem;
+      text-align: center;
+      border-top: 2px dashed var(--rule);
+    }
+
+    /* Same box height whether it holds the prompt or a date, so nothing below jumps. */
+    .date {
+      --date-size: clamp(2.75rem, 14vw, 5rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: var(--date-size);
+      margin: 0;
+      font-size: var(--date-size);
+      font-weight: 800;
+      font-stretch: 68%;
+      line-height: 1;
+      letter-spacing: -.005em;
+      word-spacing: .05em;
+    }
+
+    .sheet[data-state="idle"] .date {
+      font-size: 1.125rem;
+      font-weight: 500;
+      font-stretch: 100%;
+      color: var(--ink-soft);
+      line-height: 1.2;
+      letter-spacing: 0;
+      word-spacing: 0;
+    }
+
+    .verdict {
+      margin: 1rem auto 0;
+      max-width: 22rem;
+      min-height: 3em;
+      font-size: 1.0625rem;
+      line-height: 1.45;
+    }
+
+    .verdict strong { font-weight: 750; }
+    .verdict--right strong { color: var(--green); }
+    .verdict--wrong strong { color: var(--red); }
+
+    /* The week row doubles as the answer buttons. Numbers are Doomsday's 0–6. */
+
+    .week {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid var(--rule);
+    }
+
+    .day {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .1rem;
+      min-height: 4.5rem;
+      padding: .9rem 0 .75rem;
+      margin: 0;
+      border: 0;
+      border-left: 1px solid var(--rule);
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 650;
+      font-stretch: 87.5%;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background-color .12s ease, color .12s ease;
+    }
+
+    .day:first-child { border-left: 0; }
+    .day--sun { color: var(--red); }
+
+    .day small {
+      color: var(--ink-soft);
+      font-size: .8125rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (hover: hover) {
+      .day:not(:disabled):hover { background: #EEF0F4; }
+    }
+
+    .day:not(:disabled):active { background: #E2E5EC; transition: none; }
+    .day:disabled { cursor: default; }
+    .day:focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; }
+
+    .sheet[data-state="idle"] .day { opacity: .4; }
+
+    .day.is-right, .day.is-answer { background: var(--green); color: #fff; }
+    .day.is-wrong { background: var(--red); color: #fff; }
+    .day.is-right small, .day.is-answer small, .day.is-wrong small { color: rgba(255, 255, 255, .85); }
+
+    /* ---------- Below the sheet ---------- */
+
+    .next {
+      display: block;
+      width: 100%;
+      margin-top: 1.75rem;
+      padding: 1rem;
+      border: 0;
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 1.125rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @media (hover: hover) { .next:hover { background: #fff; } }
+    .next:active { background: #E4E6EC; }
+
+    .next:focus-visible, .icon-btn:focus-visible, .install-tip button:focus-visible {
+      outline: 3px solid var(--paper);
+      outline-offset: 3px;
+    }
+
+    .steps {
+      margin: 1.5rem 0 0;
+      padding-left: 1.25rem;
+      color: var(--fog);
+      font-size: .9375rem;
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .steps li + li { margin-top: .45rem; }
+    .steps li::marker { color: var(--paper); font-weight: 650; }
+
+    /* ---------- Cheat sheets: small calendar-style grids ---------- */
+
+    .cheats {
+      display: grid;
+      gap: 1.25rem;
+      margin-top: 1.75rem;
+    }
+
+    .cheat__title {
+      margin: 0 0 .45rem;
+      font-size: .875rem;
+      font-weight: 600;
+      color: var(--fog);
+    }
+
+    .cheat__grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 6), 1fr);
+      gap: 1px;
+      background: var(--desk-line);
+      border: 1px solid var(--desk-line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: .4rem .1rem .45rem;
+      background: var(--desk);
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .cell__label { color: var(--fog); font-size: .75rem; }
+
+    .cell__value {
+      color: var(--paper);
+      font-size: 1.125rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cell__value small { color: var(--fog); font-size: .75rem; font-weight: 500; }
+
+    .cheat__note {
+      margin: .4rem 0 0;
+      color: var(--fog);
+      font-size: .8125rem;
+    }
+
+    .keys {
+      display: none;
+      margin: 1.75rem 0 0;
+      color: var(--fog);
+      font-size: .85rem;
+    }
+
+    .keys kbd { font: inherit; font-weight: 650; color: var(--paper); }
+
+    @media (hover: hover) and (pointer: fine) { .keys { display: block; } }
+
+    /* ---------- Tab bar ---------- */
+
+    .tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 10;
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      border-top: 1px solid rgba(255, 255, 255, .08);
+      background: rgba(30, 38, 60, .9);
+      -webkit-backdrop-filter: blur(20px) saturate(1.3);
+      backdrop-filter: blur(20px) saturate(1.3);
+    }
+
+    .tabbar__inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      max-width: 30rem;
+      margin: 0 auto;
+    }
+
+    .tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      height: 56px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--fog);
+      font-size: .6875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab svg { width: 26px; height: 26px; }
+    .tab[aria-current="page"] { color: var(--paper); }
+    .tab:focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; border-radius: 8px; }
+
+    /* ---------- Screens: drills slide in from the right, like iOS ---------- */
+
+    .screen.is-pushing { animation: push-in .34s cubic-bezier(.2, .9, .25, 1); }
+    .screen.is-popping { animation: pop-in .3s cubic-bezier(.2, .9, .25, 1); }
+    @keyframes push-in { from { transform: translateX(100%); } }
+    @keyframes pop-in { from { transform: translateX(-30%); opacity: .5; } }
+
+    .screen-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .screen-lede {
+      margin: .1rem 0 1.25rem;
+      color: var(--fog);
+      font-size: .9375rem;
+    }
+
+    /* ---------- Drill list ---------- */
+
+    .list {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #2E3857;
+      list-style: none;
+    }
+
+    .list__row {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      width: 100%;
+      min-height: 66px;
+      padding: .7rem .75rem .7rem 1rem;
+      border: 0;
+      background-color: transparent;
+      color: var(--paper);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .list li + li .list__row {
+      background-image: linear-gradient(var(--desk-line), var(--desk-line));
+      background-size: calc(100% - 1rem) 1px;
+      background-position: right top;
+      background-repeat: no-repeat;
+    }
+
+    .list__row:active { background-color: #3A4566; }
+    .list__row:focus-visible { outline: 2px solid var(--paper); outline-offset: -3px; }
+    .list__text { display: flex; flex: 1; flex-direction: column; gap: .1rem; min-width: 0; }
+    .list__title { font-size: 1.0625rem; font-weight: 650; }
+    .list__sub { color: var(--fog); font-size: .875rem; line-height: 1.35; }
+    .list__chevron { flex: none; width: 18px; height: 18px; color: #6E7895; }
+
+    /* ---------- Drill screen ---------- */
+
+    .navbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      min-height: 44px;
+      margin: -.35rem 0 0;
+    }
+
+    .navbar__back {
+      display: inline-flex;
+      align-items: center;
+      justify-self: start;
+      margin-left: -.6rem;
+      padding: .5rem .5rem .5rem .1rem;
+      border: 0;
+      background: none;
+      color: var(--paper);
+      font-size: 1.0625rem;
+      cursor: pointer;
+    }
+
+    .navbar__back svg { width: 24px; height: 24px; }
+    .navbar__back:focus-visible { outline: 2px solid var(--paper); border-radius: 6px; }
+
+    .navbar__title {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .stats--drill { margin: 0 0 1rem; }
+
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: .4rem;
+      margin: 0 0 1rem;
+    }
+
+    .chip {
+      min-height: 36px;
+      padding: .35rem .2rem;
+      border: 1px solid var(--desk-line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--fog);
+      font-size: .875rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip[aria-pressed="true"] { border-color: var(--paper); background: var(--paper); color: var(--ink); }
+    .chip:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+    @media (max-width: 359px) { .chip { font-size: .8125rem; } }
+
+    /* The flash card is an index card: red rule under the heading, faint blue lines. */
+    .card {
+      overflow: hidden;
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 4px 0 -1px #E4E6EC, 0 8px 0 -2px #B7BDCC;
+    }
+
+    .card__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: .6rem 1rem .45rem;
+      border-bottom: 2px solid #E9A3A8;
+      color: var(--ink-soft);
+      font-size: .875rem;
+    }
+
+    .card__head span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card__clock { flex: none; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .card[data-state="right"] .card__clock { color: var(--green); }
+    .card[data-state="wrong"] .card__clock { color: var(--red); }
+
+    .card__body {
+      padding: 1.25rem 1rem .9rem;
+      text-align: center;
+      background: repeating-linear-gradient(to bottom, transparent 0 1.9rem, #E6ECF4 1.9rem calc(1.9rem + 1px));
+    }
+
+    .card__prompt {
+      --size: clamp(2.5rem, 12.5vw, 4rem);
+      margin: 0;
+      font-size: var(--size);
+      font-weight: 800;
+      font-stretch: 68%;
+      line-height: calc(var(--size) * 1.1);
+      word-spacing: .05em;
+    }
+
+    /* Smaller type for long prompts, on the same line height so nothing below moves. */
+    .card__prompt--long { font-size: clamp(2rem, 9.5vw, 3.25rem); }
+
+    .card__answer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: max-content;
+      min-width: 6.5rem;
+      height: 3rem;
+      margin: .6rem auto 0;
+      padding: 0 .9rem;
+      border: 2px solid #C9CDD8;
+      border-radius: 6px;
+      background: #fff;
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: pre;
+    }
+
+    .card__answer:empty::before { content: '?'; color: #B5BAC8; font-weight: 500; }
+    .card[data-state="right"] .card__answer { border-color: var(--green); color: var(--green); }
+    .card[data-state="wrong"] .card__answer { border-color: var(--red); color: var(--red); text-decoration: line-through 2px; }
+
+    .card__verdict {
+      max-width: 22rem;
+      min-height: 1.45em;
+      margin: .6rem auto 0;
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+
+    .card__verdict strong { font-weight: 750; }
+    .card[data-state="right"] .card__verdict strong { color: var(--green); }
+    .card[data-state="wrong"] .card__verdict strong { color: var(--red); }
+
+    .drill-input { margin-top: 1.25rem; }
+
+    /* Drills that use the keypad keep its height for every card, so the button below never moves. */
+    .screen[data-tall] .drill-input { min-height: calc(4 * 3.25rem + 3 * .5rem); }
+
+    .week.choice { grid-template-columns: repeat(var(--n, 4), 1fr); }
+    .choice .day { justify-content: center; font-size: 1.125rem; font-stretch: 100%; }
+
+    .months {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: .5rem;
+      height: calc(4 * 3.25rem + 3 * .5rem);
+    }
+
+    .months button {
+      border: 0;
+      border-radius: 8px;
+      background: #36415F;
+      color: var(--paper);
+      font-size: 1.125rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .months button:active:not(:disabled) { background: #4C587C; }
+    .months button:disabled { cursor: default; }
+    .months button:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+    .months .is-right, .months .is-answer { background: var(--green); }
+    .months .is-wrong { background: var(--red); }
+
+    .week--input {
+      overflow: hidden;
+      border-top: 0;
+      border-radius: 6px;
+      background: var(--paper);
+    }
+
+    .pad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 3.25rem;
+      gap: .5rem;
+    }
+
+    .key {
+      border: 0;
+      border-radius: 8px;
+      background: #36415F;
+      color: var(--paper);
+      font-size: 1.5rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .key:active:not(:disabled) { background: #4C587C; }
+    .key--fn { display: grid; place-items: center; background: #2C3652; color: var(--fog); font-size: 1.25rem; }
+    .key--fn svg { width: 26px; height: 26px; }
+    .key--check { grid-column: 4; grid-row: 3 / span 2; background: var(--paper); color: var(--ink); font-size: 1.0625rem; font-weight: 700; }
+    .key--check:active:not(:disabled) { background: #E4E6EC; }
+    .key--zero { grid-column: 1 / span 3; grid-row: 4; }
+    .key:disabled { opacity: .35; cursor: default; }
+    .key:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+
+    /* Same height as the keypad, so mixed Quick math cards don't shift the buttons below. */
+    .yesno {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: .5rem;
+      height: calc(4 * 3.25rem + 3 * .5rem);
+    }
+
+    .yesno button {
+      border: 0;
+      border-radius: 8px;
+      background: #36415F;
+      color: var(--paper);
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .yesno button:active:not(:disabled) { background: #4C587C; }
+    .yesno button:disabled { cursor: default; }
+    .yesno button:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+    .yesno .is-right, .yesno .is-answer { background: var(--green); }
+    .yesno .is-wrong { background: var(--red); }
+
+    .action {
+      display: block;
+      width: 100%;
+      margin-top: 1rem;
+      padding: .85rem;
+      border: 1px solid var(--desk-line);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--paper);
+      font-size: 1.0625rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .action:active { background: rgba(255, 255, 255, .06); }
+    .action--primary { border-color: var(--paper); background: var(--paper); color: var(--ink); font-weight: 700; }
+    .action--primary:active { background: #E4E6EC; }
+    .action:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+
+    .drill-tip {
+      margin: 1rem 0 0;
+      color: var(--fog);
+      font-size: .9375rem;
+      line-height: 1.55;
+    }
+
+    .learn { margin-top: 1.5rem; border-top: 1px solid var(--desk-line); }
+
+    .learn summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 50px;
+      color: var(--paper);
+      font-weight: 650;
+      list-style: none;
+      cursor: pointer;
+    }
+
+    .learn summary::-webkit-details-marker { display: none; }
+
+    .learn summary::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      margin-right: 6px;
+      border-right: 2px solid var(--fog);
+      border-bottom: 2px solid var(--fog);
+      transform: translateY(-2px) rotate(45deg);
+      transition: transform .2s ease;
+    }
+
+    .learn[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+    .learn summary:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+
+    .learn__body { padding-bottom: .25rem; color: var(--fog); font-size: .9375rem; line-height: 1.55; }
+    .learn__body p { margin: 0 0 .75rem; }
+    .learn__list { margin: 0 0 .85rem; }
+    .learn__list dt { margin-top: .55rem; color: var(--paper); font-weight: 650; }
+    .learn__list dt:first-child { margin-top: 0; }
+    .learn__list dd { margin: 0; }
+    .learn__body .cheat__grid { margin: .25rem 0 .5rem; }
+    .learn__caption { font-size: .8125rem; }
+
+    .cell--plain {
+      justify-content: center;
+      padding: .3rem .1rem;
+      color: var(--paper);
+      font-size: .9375rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Settings: a bottom sheet, like iOS ---------- */
+
+    .settings {
+      width: 100%;
+      max-width: 32rem;
+      max-height: 88vh;
+      max-height: 88dvh;
+      margin: auto auto 0;
+      padding: 0;
+      border: 0;
+      border-radius: 14px 14px 0 0;
+      background: var(--tray);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .settings[open] {
+      display: flex;
+      flex-direction: column;
+      animation: sheet-in .34s cubic-bezier(.2, .9, .25, 1);
+    }
+
+    .settings::backdrop { background: rgba(12, 16, 30, .55); }
+    .settings[open]::backdrop { animation: fade-in .34s ease; }
+    .settings.is-closing { animation: sheet-out .22s cubic-bezier(.4, 0, 1, 1) forwards; }
+    .settings.is-closing::backdrop { animation: fade-out .22s ease forwards; }
+
+    @keyframes sheet-in { from { transform: translateY(100%); } }
+    @keyframes sheet-out { to { transform: translateY(100%); } }
+    @keyframes fade-in { from { opacity: 0; } }
+    @keyframes fade-out { to { opacity: 0; } }
+
+    .settings__top {
+      flex: none;
+      padding: .5rem 1rem .25rem;
+      touch-action: none; /* drag down here to close */
+    }
+
+    .settings__grab {
+      width: 36px;
+      height: 5px;
+      margin: 0 auto .6rem;
+      border-radius: 3px;
+      background: #C3C7D2;
+    }
+
+    .settings__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .settings__head h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+
+    .settings__done {
+      margin-right: -.5rem;
+      padding: .5rem;
+      border: 0;
+      background: none;
+      color: var(--ink);
+      font-size: 1.0625rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .settings__body {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom));
+    }
+
+    .settings__group-title {
+      margin: 1.25rem 0 .4rem 1rem;
+      color: var(--ink-soft);
+      font-size: .875rem;
+      font-weight: 500;
+    }
+
+    .settings__group {
+      overflow: hidden;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .settings__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      width: 100%;
+      min-height: 50px;
+      margin: 0;
+      padding: .35rem 1rem;
+      border: 0;
+      background-color: transparent;
+      color: var(--ink);
+      font-size: 1.0625rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    /* inset divider between rows, as in iOS lists */
+    .settings__row + .settings__row {
+      background-image: linear-gradient(var(--rule), var(--rule));
+      background-size: calc(100% - 1rem) 1px;
+      background-position: right top;
+      background-repeat: no-repeat;
+    }
+
+    .settings__row:active { background-color: #E9EBF0; }
+    .settings__row--danger { color: var(--red); }
+
+    .settings__note {
+      margin: .45rem 1rem 0;
+      color: var(--ink-soft);
+      font-size: .8125rem;
+      line-height: 1.4;
+    }
+
+    /* 17px so iOS doesn't zoom in when the picker opens */
+    .settings select {
+      -webkit-appearance: none;
+      appearance: none;
+      padding: .25rem 1.35rem .25rem .25rem;
+      border: 0;
+      background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 4.75 6 2.25l2.5 2.5M3.5 7.25 6 9.75l2.5-2.5' fill='none' stroke='%235B6278' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right center / 13px;
+      color: var(--ink-soft);
+      font-size: 1.0625rem;
+      text-align: right;
+      cursor: pointer;
+    }
+
+    .switch {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      flex: none;
+      width: 51px;
+      height: 31px;
+      margin: 0;
+      border-radius: 31px;
+      background: #D5D8E0;
+      cursor: pointer;
+      transition: background-color .2s ease;
+    }
+
+    .switch::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(20, 24, 40, .22);
+      transition: transform .2s cubic-bezier(.3, .7, .3, 1);
+    }
+
+    .switch:checked { background: var(--green); }
+    .switch:checked::before { transform: translateX(20px); }
+
+    .switch:focus-visible, .settings select:focus-visible, .settings__done:focus-visible, .settings__row--danger:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    /* On wide screens the sheet sits in the middle instead. */
+    @media (min-width: 40rem) {
+      .settings { margin: auto; border-radius: 14px; }
+      .settings[open] { animation: fade-in .18s ease; }
+      .settings.is-closing { animation: fade-out .15s ease forwards; }
+      .settings__grab { display: none; }
+      .settings__top { padding-top: 1rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .day, .switch, .switch::before, .learn summary::after { transition: none; }
+      .screen.is-pushing, .screen.is-popping { animation: none; }
+      .settings[open], .settings[open]::backdrop, .settings.is-closing, .settings.is-closing::backdrop { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div id="install-tip" class="install-tip" hidden>
+      <p>To use this as a full-screen app, tap
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>
+        Share, then <b>Add to Home Screen</b>.</p>
+      <button id="install-tip-close" type="button">Got it</button>
+    </div>
+
+    <section id="screen-dates" class="screen" aria-label="Full dates">
+      <header class="top">
+        <div class="top__bar">
+          <h1>Doomsday trainer</h1>
+          <button id="open-settings" class="icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+          </button>
+        </div>
+        <p id="stats" class="stats" aria-label="Your score"></p>
+      </header>
+
+      <div>
+        <section id="sheet" class="sheet" data-state="idle" aria-label="Today's question">
+          <div class="band">
+            <span id="range" class="band__range"></span>
+            <span id="clock" class="band__clock" role="timer" aria-label="Time">0:00.00</span>
+          </div>
+
+          <div class="page">
+            <p id="date" class="date">Tap New date to start the clock.</p>
+            <p id="verdict" class="verdict" aria-live="polite"></p>
+          </div>
+
+          <div class="week" role="group" aria-label="Pick the day of the week">
+            <button class="day day--sun" aria-label="Sunday" disabled>Sun<small>0</small></button>
+            <button class="day" aria-label="Monday" disabled>Mon<small>1</small></button>
+            <button class="day" aria-label="Tuesday" disabled>Tue<small>2</small></button>
+            <button class="day" aria-label="Wednesday" disabled>Wed<small>3</small></button>
+            <button class="day" aria-label="Thursday" disabled>Thu<small>4</small></button>
+            <button class="day" aria-label="Friday" disabled>Fri<small>5</small></button>
+            <button class="day" aria-label="Saturday" disabled>Sat<small>6</small></button>
+          </div>
+        </section>
+
+        <button id="next" class="next" type="button">New date</button>
+
+        <ol id="steps" class="steps" aria-label="How to work it out" hidden></ol>
+
+        <section id="cheats" class="cheats" aria-label="Cheat sheets" hidden>
+          <div class="cheat" data-cheat="doomsdays" hidden>
+            <h2 class="cheat__title">Month doomsdays</h2>
+            <div id="grid-doomsdays" class="cheat__grid" style="--cols: 6"></div>
+            <p class="cheat__note">In leap years, Jan 4 and Feb 29.</p>
+          </div>
+          <div class="cheat" data-cheat="twelves" hidden>
+            <h2 class="cheat__title">12 times table</h2>
+            <div id="grid-twelves" class="cheat__grid" style="--cols: 8"></div>
+          </div>
+          <div class="cheat" data-cheat="anchors" hidden>
+            <h2 class="cheat__title">Century anchor days</h2>
+            <div id="grid-anchors" class="cheat__grid"></div>
+          </div>
+        </section>
+
+        <p class="keys">Keys <kbd>0</kbd>–<kbd>6</kbd> pick a day, Sunday first. <kbd>N</kbd> or <kbd>Space</kbd> gives a new date.</p>
+      </div>
+    </section>
+
+    <section id="screen-drills" class="screen" aria-labelledby="drills-title" hidden>
+      <h1 id="drills-title" class="screen-title">Drills</h1>
+      <p class="screen-lede">Flash cards for each step, until it’s automatic.</p>
+      <ul id="drill-list" class="list"></ul>
+    </section>
+
+    <section id="screen-drill" class="screen" aria-labelledby="drill-title" hidden>
+      <div class="navbar">
+        <button id="drill-back" class="navbar__back" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          Drills
+        </button>
+        <h1 id="drill-title" class="navbar__title"></h1>
+      </div>
+      <p id="drill-stats" class="stats stats--drill" aria-label="This session"></p>
+
+      <div id="math-types" class="chips" role="group" aria-label="Kinds of problems" hidden>
+        <button class="chip" type="button" data-type="diff" aria-pressed="true">Subtract</button>
+        <button class="chip" type="button" data-type="div" aria-pressed="true">÷ 12</button>
+        <button class="chip" type="button" data-type="sum" aria-pressed="true">Add</button>
+        <button class="chip" type="button" data-type="leap" aria-pressed="true">Leap years</button>
+      </div>
+
+      <article id="card" class="card" data-state="asking" aria-label="Flash card">
+        <div class="card__head">
+          <span id="card-caption"></span>
+          <span id="card-clock" class="card__clock" role="timer" aria-label="Time">0:00.00</span>
+        </div>
+        <div class="card__body">
+          <p id="card-prompt" class="card__prompt"></p>
+          <p id="card-answer" class="card__answer" aria-label="Your answer"></p>
+          <p id="card-verdict" class="card__verdict" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <div class="drill-input">
+        <div id="input-days" class="week week--input" role="group" aria-label="Pick a day" hidden>
+            <button class="day day--sun" type="button" aria-label="Sunday">Sun<small>0</small></button>
+            <button class="day" type="button" aria-label="Monday">Mon<small>1</small></button>
+            <button class="day" type="button" aria-label="Tuesday">Tue<small>2</small></button>
+            <button class="day" type="button" aria-label="Wednesday">Wed<small>3</small></button>
+            <button class="day" type="button" aria-label="Thursday">Thu<small>4</small></button>
+            <button class="day" type="button" aria-label="Friday">Fri<small>5</small></button>
+            <button class="day" type="button" aria-label="Saturday">Sat<small>6</small></button>
+        </div>
+
+        <div id="input-pad" class="pad" role="group" aria-label="Number pad" hidden>
+            <button class="key" type="button" data-key="1">1</button>
+            <button class="key" type="button" data-key="2">2</button>
+            <button class="key" type="button" data-key="3">3</button>
+          <button class="key key--fn" type="button" data-key="back" aria-label="Delete">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z"/><path d="m12.5 9.5 5 5m0-5-5 5"/></svg>
+          </button>
+            <button class="key" type="button" data-key="4">4</button>
+            <button class="key" type="button" data-key="5">5</button>
+            <button class="key" type="button" data-key="6">6</button>
+          <button class="key key--fn" type="button" data-key="r" aria-label="Remainder">r</button>
+            <button class="key" type="button" data-key="7">7</button>
+            <button class="key" type="button" data-key="8">8</button>
+            <button class="key" type="button" data-key="9">9</button>
+          <button class="key key--check" type="button" data-key="enter">Check</button>
+          <button class="key key--zero" type="button" data-key="0">0</button>
+        </div>
+
+        <div id="input-month" class="months" role="group" aria-label="Pick a month" hidden>
+          <button type="button" data-value="0">Jan</button>
+          <button type="button" data-value="1">Feb</button>
+          <button type="button" data-value="2">Mar</button>
+          <button type="button" data-value="3">Apr</button>
+          <button type="button" data-value="4">May</button>
+          <button type="button" data-value="5">Jun</button>
+          <button type="button" data-value="6">Jul</button>
+          <button type="button" data-value="7">Aug</button>
+          <button type="button" data-value="8">Sep</button>
+          <button type="button" data-value="9">Oct</button>
+          <button type="button" data-value="10">Nov</button>
+          <button type="button" data-value="11">Dec</button>
+        </div>
+
+        <div id="input-choice" class="week week--input choice" role="group" aria-label="Pick one" hidden></div>
+
+        <div id="input-yesno" class="yesno" role="group" aria-label="Yes or no" hidden>
+          <button type="button" data-value="yes">Leap year</button>
+          <button type="button" data-value="no">Not a leap year</button>
+        </div>
+      </div>
+
+      <button id="drill-action" class="action" type="button">Show answer</button>
+      <p id="drill-tip" class="drill-tip" hidden></p>
+
+      <details id="drill-learn-box" class="learn">
+        <summary>How to remember</summary>
+        <div id="drill-learn" class="learn__body"></div>
+      </details>
+
+      <p class="keys">Type the answer and press <kbd>Enter</kbd>, then <kbd>Enter</kbd> again for the next card. Days are <kbd>0</kbd>–<kbd>6</kbd>, <kbd>R</kbd> adds a remainder, and <kbd>Y</kbd> or <kbd>N</kbd> answers a yes-or-no card.</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <div class="tabbar__inner">
+      <button class="tab" type="button" data-tab="dates" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        Dates
+      </button>
+      <button class="tab" type="button" data-tab="drills">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="12.5" height="15" rx="2"/><path d="M5 7v11.5A2.5 2.5 0 0 0 7.5 21H16"/></svg>
+        Drills
+      </button>
+    </div>
+  </nav>
+
+  <dialog id="settings" class="settings" aria-labelledby="settings-title">
+    <div class="settings__top">
+      <div class="settings__grab" aria-hidden="true"></div>
+      <div class="settings__head">
+        <h2 id="settings-title">Settings</h2>
+        <button id="settings-done" class="settings__done" type="button">Done</button>
+      </div>
+    </div>
+
+    <div class="settings__body">
+      <h3 class="settings__group-title">Cheat sheets</h3>
+      <div class="settings__group">
+        <label class="settings__row">Month doomsdays <input class="switch" type="checkbox" role="switch" data-cheat="doomsdays"></label>
+        <label class="settings__row">12 times table <input class="switch" type="checkbox" role="switch" data-cheat="twelves"></label>
+        <label class="settings__row">Century anchor days <input class="switch" type="checkbox" role="switch" data-cheat="anchors"></label>
+      </div>
+      <p class="settings__note">Cheat sheets appear below the New date button.</p>
+
+      <h3 class="settings__group-title">Practice</h3>
+      <div class="settings__group">
+        <label class="settings__row">Years
+          <select id="range-select">
+            <option value="1600-2399">1600–2399</option>
+            <option value="1800-2199">1800–2199</option>
+            <option value="1900-2099">1900–2099</option>
+            <option value="2000-2099">2000–2099</option>
+          </select>
+        </label>
+        <button id="reset" class="settings__row settings__row--danger" type="button">Reset stats</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
